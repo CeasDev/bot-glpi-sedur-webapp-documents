@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Documentos Vinculados</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 16px;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        .doc-card {
+            background: #fff;
+            margin-bottom: 12px;
+            padding: 14px;
+            border-radius: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+
+        .label {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Documentos encontrados</h2>
+
+<div id="lista-documentos"></div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+    const tg = Telegram.WebApp;
+
+    // Dados enviados pelo bot
+    const payload = tg.initDataUnsafe?.web_app_data?.data;
+
+    let documentos = [];
+
+    try {
+        if (payload) {
+            documentos = JSON.parse(payload);
+        }
+    } catch (e) {
+        console.error("Erro ao interpretar dados:", e);
+    }
+
+    const container = document.getElementById("lista-documentos");
+
+    if (!documentos || documentos.length === 0) {
+        container.innerHTML = "<p>Nenhum documento encontrado.</p>";
+    } else {
+
+        documentos.forEach(doc => {
+            const card = document.createElement("div");
+            card.className = "doc-card";
+
+            card.innerHTML = `
+                <div><span class="label">Tipo:</span> ${doc.tipo ?? "-"}</div>
+                <div><span class="label">Número:</span> ${doc.numero ?? "-"}</div>
+                <div><span class="label">Ano:</span> ${doc.ano ?? "-"}</div>
+                <div><span class="label">Setor:</span> ${doc.setor ?? "-"}</div>
+                <div><span class="label">Estágio:</span> ${doc.estagio ?? "-"}</div>
+                <div><span class="label">Serviço:</span> ${doc.servico ?? "-"}</div>
+            `;
+
+            container.appendChild(card);
+        });
+    }
+
+    tg.ready();
+</script>
+
+</body>
+</html>
