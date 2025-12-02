@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Chamados</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <div class="container py-4">
+
+        <!-- HEADER -->
+        <div class="p-4 mb-4 bg-primary text-white rounded shadow">
+            <h1 class="mb-1">Dashboard de Chamados</h1>
+            <p class="mb-0">Resumo geral dos chamados por categoria e técnico</p>
+        </div>
+
+        <!-- STATUS -->
+        <div id="status" class="alert alert-info">Carregando dados…</div>
+
+        <!-- TOTAL -->
+        <div id="totalBox" class="alert alert-primary fs-5 d-none">
+            Total de Chamados: <strong id="total"></strong>
+        </div>
+
+        <!-- CATEGORIAS -->
+        <div class="card mb-4 shadow-sm d-none" id="cardCategories">
+            <div class="card-body">
+                <h3 class="card-title mb-3">Por Categoria</h3>
+                <div class="accordion" id="categoriesAccordion"></div>
+            </div>
+        </div>
+
+        <!-- TÉCNICOS -->
+        <div class="card mb-4 shadow-sm d-none" id="cardTech">
+            <div class="card-body">
+                <h3 class="card-title mb-3">Por Técnico</h3>
+                <div class="accordion" id="techAccordion"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const bin = params.get("bin");
+        const name = params.get("name");
+
+        const statusBox = document.getElementById("status");
+
+        if (!bin || !name) {
+            statusBox.classList.replace("alert-info", "alert-danger");
+            statusBox.textContent = "Parâmetros inválidos! Use ?bin=XYZ&name=arquivo.json";
+            throw new Error("Missing query params");
+        }
+
+        const fileURL = `https://filebin.net/${bin}/${name}?download=1`;
+
+        // ---------------------------
+        //  Lista de links GLPI
+        // ---------------------------
+        const GLPI_URL = "https://meusite.glpi.com/front/ticket.form.php?id=";
+
+        function generateList(items) {
+            return `
+                <ul class="list-group">
+                    ${items.map(id => `
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Chamado #${id}
+                            <a href="${GLPI_URL + id}"
+                               target="_blank"
+                               class="btn btn-sm btn-outline-primary">
+                                Ver
+                            </a>
+                        </li>
+                    `).join("")}
+                </ul>`;
+        }
+
+        function buildAccordion(container, entries, prefix) {
+            let i = 0;
+
+            for (const [title, ids] of Object.entries(entries)) {
+                const id = `${prefix}-${i}`;
+
+                container.innerHTML += `
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed d-flex justify-content-between"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#${id}">
+                                <span>${title}</span>
+                                <span class="badge bg-primary">${ids.length}</span>
+                            </button>
+                        </h2>
+
+                        <div id="${id}" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                ${generateList(ids)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                i++;
+            }
+        }
+
+        // ---------------------------
+        //  Baixar JSON do Filebin
+        // ---------------------------
+        async function loadData() {
+            try {
+                statusBox.textContent = "Baixando dados do Filebin…";
+
+                const response = await fetch(fileURL, {
+                    method: "GET",
+                    headers: {
+                        "X-Requested-With": "dashboard"
+                    }
+                });
+
+
+                if (!response.ok) {
+                    throw new Error("Erro ao buscar JSON");
+                }
+
+                const data = await response.json();
+
+                // Preenche UI
+                document.querySelector("#total").textContent = data.total;
+                document.querySelector("#totalBox").classList.remove("d-none");
+
+                buildAccordion(document.getElementById("categoriesAccordion"), data.categories, "cat");
+                document.getElementById("cardCategories").classList.remove("d-none");
+
+                buildAccordion(document.getElementById("techAccordion"), data.tech, "tech");
+                document.getElementById("cardTech").classList.remove("d-none");
+
+                statusBox.classList.add("d-none");
+
+            } catch (e) {
+                statusBox.classList.replace("alert-info", "alert-danger");
+                statusBox.textContent = "Erro ao carregar dados do Filebin!";
+                console.error(e);
+            }
+        }
+
+        loadData();
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
